@@ -1,0 +1,269 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@font-face {
+  font-family: 'OpenDyslexic';
+  src: local('OpenDyslexic'), local('OpenDyslexic-Regular');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* Фон */
+  --bg-canvas: #faf8f5;
+  --bg-surface: #ffffff;
+  --bg-sunken: #f1ede7;
+  --bg-overlay: rgba(26, 29, 33, 0.48);
+
+  /* Текст */
+  --text-primary: #1a1d21;
+  --text-secondary: #5b6169;
+  --text-tertiary: #8a9099;
+  --text-inverse: #ffffff;
+
+  /* Акцент */
+  --accent: #2547d0;
+  --accent-hover: #1c3aa8;
+  --accent-active: #16307f;
+  --accent-tint: #eef2ff;
+  --accent-tint-strong: #d9e1fc;
+
+  /* Границы */
+  --border: #e3ded7;
+  --border-strong: #c9c2b8;
+  --border-inverse: rgba(255, 255, 255, 0.16);
+
+  /* Семантика */
+  --success-text: #1b7f4b;
+  --success-bg: #eaf6ef;
+  --success-border: #bfe3ce;
+  --danger-text: #c0242a;
+  --danger-bg: #fdedee;
+  --danger-border: #f3c3c5;
+  --warning-text: #8a5a00;
+  --warning-bg: #fff8e1;
+  --warning-border: #f0dfa8;
+  --info-text: #2547d0;
+  --info-bg: #eef2ff;
+  --info-border: #d9e1fc;
+
+  /* Шрифт */
+  --font-display: var(--font-golos, 'Golos Text'), var(--font-inter, 'Inter'), system-ui, sans-serif;
+  --font-body: var(--font-inter, 'Inter'), system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --user-font-scale: 1;
+
+  /* Размеры */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-full: 9999px;
+
+  --tap-min: 44px;
+  --control-height-sm: 44px;
+  --control-height-md: 48px;
+  --control-height-lg: 56px;
+
+  --icon-sm: 16px;
+  --icon-md: 20px;
+  --icon-lg: 24px;
+
+  /* Тени */
+  --shadow-none: none;
+  --shadow-sm: 0 1px 2px rgba(26, 29, 33, 0.06);
+  --shadow-md: 0 4px 16px rgba(26, 29, 33, 0.1);
+  --shadow-lg: 0 12px 40px rgba(26, 29, 33, 0.16);
+
+  /* Focus */
+  --focus-ring: 0 0 0 3px var(--bg-surface), 0 0 0 6px var(--accent);
+  --focus-ring-inset: inset 0 0 0 3px var(--accent);
+
+  /* Z-index */
+  --z-content: 0;
+  --z-sticky-header: 100;
+  --z-progress-bar: 200;
+  --z-popup: 300;
+  --z-drawer: 400;
+  --z-modal: 500;
+  --z-toast: 600;
+}
+
+/* Режим дислексии: body.dyslexia */
+body.dyslexia {
+  --font-display: 'OpenDyslexic', 'Comic Sans MS', Verdana, sans-serif;
+  --font-body: 'OpenDyslexic', 'Comic Sans MS', Verdana, sans-serif;
+  --line-height-body: 1.9;
+  --letter-spacing: 0.03em;
+  --word-spacing: 0.16em;
+  --bg-text: #fdf9f0;
+  --max-ch: 60;
+}
+
+/* Масштабирование шрифта */
+html {
+  font-size: calc(1rem * var(--user-font-scale));
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  line-height: 1.6;
+  letter-spacing: 0;
+  word-spacing: normal;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: smooth;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+}
+
+body.dyslexia {
+  line-height: var(--line-height-body);
+  letter-spacing: var(--letter-spacing);
+  word-spacing: var(--word-spacing);
+  background: var(--bg-text);
+}
+
+body.dyslexia .simplified-text,
+body.dyslexia .original-text {
+  background: var(--bg-text);
+}
+
+body.dyslexia .simplified-text p,
+body.dyslexia .original-text p {
+  max-width: 60ch;
+}
+
+/* Связный текст */
+.prose p,
+.prose li,
+.simplified-text p,
+.simplified-text li,
+.original-text p {
+  max-width: 72ch;
+  line-height: 1.7;
+}
+
+.simplified-text h2 {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  line-height: 1.25;
+  font-weight: 600;
+  margin-top: var(--space-6);
+  margin-bottom: var(--space-3);
+  color: var(--text-primary);
+}
+
+.simplified-text h2:first-child {
+  margin-top: 0;
+}
+
+.simplified-text h3 {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  line-height: 1.3;
+  font-weight: 600;
+  margin-top: var(--space-5);
+  margin-bottom: var(--space-2);
+  color: var(--text-primary);
+}
+
+.simplified-text p {
+  margin-bottom: var(--space-4);
+}
+
+.simplified-text ol {
+  list-style-type: decimal;
+  padding-left: 1.5rem;
+  margin-bottom: var(--space-4);
+}
+
+.simplified-text li {
+  margin-bottom: var(--space-2);
+}
+
+.simplified-text span[data-review='true'] {
+  background-color: var(--warning-bg);
+  color: var(--warning-text);
+  border-bottom: 1.5px dashed var(--warning-text);
+  padding: 0 4px;
+  border-radius: 4px;
+}
+
+/* Focus-ring глобальный */
+*:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.focus-inset:focus-visible {
+  box-shadow: var(--focus-ring-inset);
+}
+
+/* Skip-link */
+.skip-link {
+  position: absolute;
+  top: -100%;
+  left: var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  background: var(--accent);
+  color: var(--text-inverse);
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  z-index: 9999;
+  transition: top 150ms ease;
+}
+
+.skip-link:focus {
+  top: var(--space-2);
+}
+
+/* Skeleton пульсация */
+@keyframes skeleton-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.6;
+  }
+}
+
+.skeleton {
+  background: #efeae4;
+  border-radius: var(--radius-sm);
+  animation: skeleton-pulse 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

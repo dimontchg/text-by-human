@@ -1,0 +1,69 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String?
+  fontSize     Float    @default(1) // множитель: 1.0–2.0 (минимум ×1.5 поддерживается)
+  dyslexiaMode Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  documents   Document[]
+  dailyLimits DailyLimit[]
+  aiUsageLogs AiUsageLog[]
+}
+
+model AiUsageLog {
+  id               String   @id @default(cuid())
+  userId           String?
+  user             User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userEmail        String
+  userName         String?
+  action           String   // "content-filter" | "simplify" | "extract-terms" | "check-facts" | "explain"
+  model            String
+  promptTokens     Int      @default(0)
+  completionTokens Int      @default(0)
+  totalTokens      Int      @default(0)
+  createdAt        DateTime @default(now())
+}
+
+model Document {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  title         String  @default("Без названия")
+  originalText  String
+  sourceType    String  // "text" | "pdf" | "docx" | "image" | "url"
+  sourceFileUrl String?
+  sourceUrl     String?
+
+  simplifiedText String
+  glossary       Json // [{ term, definition, needsReview }]
+  factChecks     Json // [{ fact, type, status, note }]
+  structure      Json // [{ heading, level }]
+
+  simplificationLevel String // "beginner" | "student" | "concise"
+  wordCount           Int
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+model DailyLimit {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date   String // Формат YYYY-MM-DD по серверному времени
+  count  Int    @default(0)
+
+  @@unique([userId, date])
+}
