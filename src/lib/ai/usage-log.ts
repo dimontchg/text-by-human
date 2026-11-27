@@ -35,6 +35,7 @@ export function formatDateTimeRu(date: Date): string {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
+    timeZone: process.env.APP_TIMEZONE || 'Europe/Moscow',
   }).format(date);
 }
 
