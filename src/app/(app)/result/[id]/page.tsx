@@ -65,18 +65,24 @@ export default function ResultPage() {
   };
 
   useEffect(() => {
-    if (doc && doc.id === params.id) return;
+    if (currentResult && currentResult.id === params.id) {
+      setDoc(currentResult);
+      setLoading(false);
+      return;
+    }
 
     let cancelled = false;
     const load = async () => {
       setLoading(true);
+      setError(null);
       try {
         const res = await fetch(`/api/documents/${params.id}`, { cache: 'no-store' });
         if (res.ok) {
           const data = await res.json();
           if (!cancelled) {
             setDoc(data.document);
-            await cacheDocumentOffline(data.document);
+            setLoading(false);
+            cacheDocumentOffline(data.document).catch(() => undefined);
           }
           return;
         }
@@ -99,7 +105,7 @@ export default function ResultPage() {
     return () => {
       cancelled = true;
     };
-  }, [params.id, doc]);
+  }, [params.id, currentResult]);
 
   const handleCopy = async () => {
     if (!doc) return;
