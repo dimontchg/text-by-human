@@ -27,10 +27,11 @@ describe('Zod validation schemas', () => {
     }
   });
 
-  it('rejects text exceeding 10,000 characters', () => {
+  it('accepts up to 50,000 characters and rejects exceeding 50,000', () => {
+    const okText = 'а'.repeat(MAX_TEXT_LENGTH);
+    expect(textInputSchema.safeParse({ text: okText }).success).toBe(true);
     const longText = 'а'.repeat(MAX_TEXT_LENGTH + 5);
-    const res = textInputSchema.safeParse({ text: longText });
-    expect(res.success).toBe(false);
+    expect(textInputSchema.safeParse({ text: longText }).success).toBe(false);
   });
 
   it('validates HTTP/HTTPS article URLs', () => {

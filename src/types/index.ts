@@ -1,4 +1,4 @@
-export type SimplificationLevel = 'beginner' | 'student' | 'concise';
+export type SimplificationLevel = 'beginner' | 'student' | 'concise' | 'notes';
 
 export type SourceType = 'text' | 'pdf' | 'docx' | 'image' | 'url';
 

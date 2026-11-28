@@ -15,16 +15,33 @@ export async function GET(req: Request) {
 
   const { searchParams } = new URL(req.url);
   const page = Math.max(1, Number(searchParams.get('page') || '1') || 1);
+  const q = (searchParams.get('q') || '').trim();
+  const sourceType = (searchParams.get('sourceType') || '').trim();
+  const level = (searchParams.get('level') || '').trim();
   const skip = (page - 1) * PAGE_SIZE;
+
+  const where = {
+    userId: session.user.id,
+    ...(sourceType ? { sourceType } : {}),
+    ...(level ? { simplificationLevel: level } : {}),
+    ...(q
+      ? {
+          OR: [
+            { title: { contains: q, mode: 'insensitive' as const } },
+            { simplifiedText: { contains: q, mode: 'insensitive' as const } },
+          ],
+        }
+      : {}),
+  };
 
   const [documents, total] = await Promise.all([
     prisma.document.findMany({
-      where: { userId: session.user.id },
+      where,
       orderBy: { createdAt: 'desc' },
       skip,
       take: PAGE_SIZE,
     }),
-    prisma.document.count({ where: { userId: session.user.id } }),
+    prisma.document.count({ where }),
   ]);
 
   return NextResponse.json({

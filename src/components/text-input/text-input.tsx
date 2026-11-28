@@ -30,7 +30,7 @@ export function TextInput({ value, onChange, disabled }: TextInputProps) {
         value={value}
         onChange={(e) => onChange(e.target.value)}
         disabled={disabled}
-        placeholder="Вставьте текст, который нужно упростить. До 10 000 символов"
+        placeholder="Вставьте текст, который нужно упростить. До 50 000 символов"
         aria-invalid={isOverLimit}
         aria-describedby={isOverLimit ? 'text-input-error' : 'text-input-counter'}
         className={cn(
@@ -50,7 +50,7 @@ export function TextInput({ value, onChange, disabled }: TextInputProps) {
               className="flex items-center gap-1.5 text-sm font-medium text-danger-text"
             >
               <CircleX className="h-4 w-4 shrink-0" aria-hidden="true" />
-              Текст длиннее 10 000 символов. Сократите его на {excess.toLocaleString('ru-RU')}{' '}
+              Текст длиннее 50 000 символов. Сократите его на {excess.toLocaleString('ru-RU')}{' '}
               символов
             </p>
           )}

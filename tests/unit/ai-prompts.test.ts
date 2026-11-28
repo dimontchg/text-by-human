@@ -5,6 +5,7 @@ import {
   getAiConfig,
 } from '@/lib/ai/client';
 import { buildSimplifyPrompt, splitTextIntoChunks } from '@/lib/ai/simplify';
+import { sanitizeAiHtml } from '@/lib/ai/sanitize';
 import { extractStructureFromHtml, stripHtml } from '@/lib/utils';
 
 describe('OpenRouter AI client config & JSON parsing', () => {
@@ -22,13 +23,20 @@ describe('OpenRouter AI client config & JSON parsing', () => {
 });
 
 describe('AI prompt builders & text chunking', () => {
-  it('includes strict fact-preservation rules for all 3 levels', () => {
-    for (const level of ['beginner', 'student', 'concise'] as const) {
+  it('includes strict fact-preservation rules for all 4 levels', () => {
+    for (const level of ['beginner', 'student', 'concise', 'notes'] as const) {
       const prompt = buildSimplifyPrompt(level);
       expect(prompt).toContain(`УРОВЕНЬ: ${level}`);
       expect(prompt).toContain('СТРОГО СОХРАНИТЬ');
       expect(prompt).toContain('<span data-review="true">');
     }
+  });
+
+  it('sanitizes dangerous HTML while preserving safe structural tags', () => {
+    const dirty =
+      '<h2>Заголовок</h2><script>alert(1)</script><p onclick="evil()">Текст <span data-review="true">термин</span></p>';
+    const clean = sanitizeAiHtml(dirty);
+    expect(clean).toBe('<h2>Заголовок</h2><p>Текст <span data-review="true">термин</span></p>');
   });
 
   it('splits long text into chunks without losing content', () => {

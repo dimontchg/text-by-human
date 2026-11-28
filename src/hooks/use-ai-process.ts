@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useRef, useState } from 'react';
+import { splitTextIntoChunks } from '@/lib/chunking';
 import type {
   ContentFilterResult,
   DocumentRecord,
@@ -38,14 +39,18 @@ export const STAGE_LABELS: Record<ProcessStage, string> = {
 
 export function useAiProcess() {
   const [stage, setStage] = useState<ProcessStage>('idle');
+  const [customStageLabel, setCustomStageLabel] = useState<string | null>(null);
   const [progress, setProgress] = useState<number>(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const isRunningRef = useRef(false);
 
   const cancel = useCallback(() => {
     abortRef.current?.abort();
     abortRef.current = null;
+    isRunningRef.current = false;
     setStage('idle');
+    setCustomStageLabel(null);
     setProgress(0);
     setErrorMessage(null);
   }, []);
@@ -59,15 +64,20 @@ export function useAiProcess() {
       sourceUrl?: string | null;
       title?: string;
     }): Promise<DocumentRecord | null> => {
+      // Защита от случайного двойного клика
+      if (isRunningRef.current) return null;
+      isRunningRef.current = true;
+
       abortRef.current?.abort();
       const controller = new AbortController();
       abortRef.current = controller;
       setErrorMessage(null);
+      setCustomStageLabel(null);
 
       try {
         // Шаг 1: Фильтр контента
         setStage('filtering');
-        setProgress(12);
+        setProgress(10);
         const filterRes = await fetch('/api/content-filter', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -86,35 +96,54 @@ export function useAiProcess() {
           return null;
         }
 
-        // Шаг 2: Упрощение текста (здесь же проверяется и списывается дневной лимит)
+        // Шаг 2: Упрощение текста по частям (чтобы не упираться в таймауты serverless при 50 000 знаках)
         setStage('simplifying');
-        setProgress(38);
-        const simplifyRes = await fetch('/api/simplify', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text: params.text, level: params.level }),
-          signal: controller.signal,
-        });
-        const simplifyData = await simplifyRes.json().catch(() => ({}));
-        if (simplifyRes.status === 429 || simplifyData.code === 'DAILY_LIMIT_EXCEEDED') {
-          setStage('limit_exceeded');
-          setProgress(0);
-          setErrorMessage(
-            simplifyData.error ||
-              'Вы использовали 10 документов сегодня. Упростите ещё раз завтра или оплатите безлимит'
-          );
-          return null;
-        }
-        if (!simplifyRes.ok) {
-          throw new Error(simplifyData.error || 'Не удалось упростить текст');
+        const chunks = splitTextIntoChunks(params.text);
+        const simplifiedParts: string[] = [];
+        const allStructures: StructureItem[] = [];
+
+        for (let i = 0; i < chunks.length; i++) {
+          if (chunks.length > 1) {
+            setCustomStageLabel(`Упрощаем текст (часть ${i + 1} из ${chunks.length})`);
+          }
+          setProgress(18 + Math.round(((i + 0.5) / chunks.length) * 46));
+
+          const simplifyRes = await fetch('/api/simplify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              text: chunks[i],
+              level: params.level,
+              skipLimit: i > 0,
+            }),
+            signal: controller.signal,
+          });
+          const simplifyData = await simplifyRes.json().catch(() => ({}));
+          if (simplifyRes.status === 429 || simplifyData.code === 'DAILY_LIMIT_EXCEEDED') {
+            setStage('limit_exceeded');
+            setProgress(0);
+            setErrorMessage(
+              simplifyData.error ||
+                'Вы использовали 10 документов сегодня. Упростите ещё раз завтра или оплатите безлимит'
+            );
+            return null;
+          }
+          if (!simplifyRes.ok) {
+            throw new Error(simplifyData.error || 'Не удалось упростить текст');
+          }
+
+          simplifiedParts.push(simplifyData.simplifiedText as string);
+          if (Array.isArray(simplifyData.structure)) {
+            allStructures.push(...(simplifyData.structure as StructureItem[]));
+          }
         }
 
-        const simplifiedText = simplifyData.simplifiedText as string;
-        const structure = (simplifyData.structure || []) as StructureItem[];
+        setCustomStageLabel(null);
+        const simplifiedText = simplifiedParts.join('\n');
 
         // Шаг 3: Извлечение терминов для глоссария
         setStage('glossary');
-        setProgress(68);
+        setProgress(72);
         const termsRes = await fetch('/api/extract-terms', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -162,7 +191,7 @@ export function useAiProcess() {
             simplifiedText,
             glossary,
             factChecks,
-            structure,
+            structure: allStructures,
             simplificationLevel: params.level,
           }),
           signal: controller.signal,
@@ -188,6 +217,9 @@ export function useAiProcess() {
         setStage('error');
         setErrorMessage(message);
         return null;
+      } finally {
+        isRunningRef.current = false;
+        setCustomStageLabel(null);
       }
     },
     []
@@ -195,7 +227,7 @@ export function useAiProcess() {
 
   return {
     stage,
-    stageLabel: STAGE_LABELS[stage],
+    stageLabel: customStageLabel || STAGE_LABELS[stage],
     progress,
     isProcessing:
       stage === 'filtering' ||
@@ -208,6 +240,7 @@ export function useAiProcess() {
     cancel,
     resetStatus: () => {
       setStage('idle');
+      setCustomStageLabel(null);
       setProgress(0);
       setErrorMessage(null);
     },

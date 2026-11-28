@@ -1,8 +1,10 @@
 import { runChatCompletion } from './client';
+import { sanitizeAiHtml } from './sanitize';
+import { splitTextIntoChunks } from '@/lib/chunking';
 import type { AiAuditContext } from './usage-log';
 import type { SimplificationLevel } from '@/types';
 
-const CHUNK_CHAR_LIMIT = 4500;
+export { splitTextIntoChunks };
 
 export function buildSimplifyPrompt(level: SimplificationLevel): string {
   return `Ты — эксперт по упрощению сложных текстов на русском языке. Перепиши текст
@@ -12,7 +14,7 @@ export function buildSimplifyPrompt(level: SimplificationLevel): string {
 - все числа, даты, суммы, проценты — точно в исходном виде
 - имена людей — полностью
 - названия организаций, препаратов, законов, нормативных актов
-- формулы и уравнения
+- формулы и уравнения (включая LaTeX-формулы $...$, $$...$$, \\(...\\) — не менять)
 - ссылки на пункты/статьи договоров
 
 РАЗРЕШЕНО:
@@ -25,55 +27,12 @@ export function buildSimplifyPrompt(level: SimplificationLevel): string {
 - beginner — максимально простой язык, предложения ≤15 слов, термины объяснять в тексте
 - student — умеренное упрощение, термины оставить (они пойдут в глоссарий)
 - concise — сжатый пересказ нумерованными тезисами без потери фактов
+- notes — структурированный учебный конспект с подзаголовками <h2>/<h3> и списком ключевых определений, дат и выводов для подготовки к экзамену
 
 Если значение термина вызывает сомнение — оставь термин как есть и оберни
 в <span data-review="true">.
 
 Выводи ТОЛЬКО HTML (<p>, <h2>, <h3>, <ol><li>) без пояснений.`;
-}
-
-export function splitTextIntoChunks(text: string, maxChars: number = CHUNK_CHAR_LIMIT): string[] {
-  const trimmed = text.trim();
-  if (trimmed.length <= maxChars) return [trimmed];
-
-  const paragraphs = trimmed.split(/\n\s*\n/);
-  const chunks: string[] = [];
-  let current = '';
-
-  for (const para of paragraphs) {
-    if (current.length + para.length + 2 <= maxChars) {
-      current = current ? `${current}\n\n${para}` : para;
-    } else {
-      if (current) chunks.push(current);
-      if (para.length <= maxChars) {
-        current = para;
-      } else {
-        // Разбиваем слишком длинный абзац по предложениям
-        const sentences = para.match(/[^.!?]+[.!?]+(\s|$)/g) || [para];
-        let sentenceChunk = '';
-        for (const sentence of sentences) {
-          if (sentenceChunk.length + sentence.length <= maxChars) {
-            sentenceChunk += sentence;
-          } else {
-            if (sentenceChunk) chunks.push(sentenceChunk.trim());
-            sentenceChunk = sentence;
-          }
-        }
-        current = sentenceChunk.trim();
-      }
-    }
-  }
-
-  if (current) chunks.push(current);
-  return chunks;
-}
-
-function sanitizeAiHtml(raw: string): string {
-  return raw
-    .replace(/^```html\s*/i, '')
-    .replace(/^```\s*/i, '')
-    .replace(/```\s*$/i, '')
-    .trim();
 }
 
 export async function simplifyText(

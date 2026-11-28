@@ -23,6 +23,7 @@
     "bcryptjs": "^2.4.3",
     "cheerio": "^1.0.0",
     "clsx": "^2.1.1",
+    "docx": "^9.16.2",
     "jsdom": "^25.0.1",
     "lucide-react": "^0.468.0",
     "mammoth": "^1.8.0",

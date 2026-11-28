@@ -9,6 +9,8 @@ import {
   Bookmark,
   BookOpen,
   Copy,
+  Download,
+  Pencil,
   Plus,
   ShieldCheck,
 } from 'lucide-react';
@@ -31,6 +33,7 @@ const LEVEL_LABELS: Record<SimplificationLevel, string> = {
   beginner: 'Для новичка',
   student: 'Студент',
   concise: 'Коротко и по делу',
+  notes: 'Для конспекта',
 };
 
 const SOURCE_LABELS: Record<SourceType, string> = {
@@ -55,6 +58,9 @@ export default function ResultPage() {
   const [error, setError] = useState<string | null>(null);
   const [sideTab, setSideTab] = useState<'glossary' | 'facts'>('glossary');
   const [toast, setToast] = useState<string | null>(null);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editDraft, setEditDraft] = useState('');
+  const [savingEdit, setSavingEdit] = useState(false);
 
   const textContainerRef = useRef<HTMLDivElement | null>(null);
   const highlight = useHighlightExplain(textContainerRef);
@@ -125,6 +131,41 @@ export default function ResultPage() {
     router.push('/');
   };
 
+  const handleStartEdit = () => {
+    if (!doc) return;
+    setEditDraft(stripHtml(doc.simplifiedText));
+    setIsEditing(true);
+  };
+
+  const handleSaveEdit = async () => {
+    if (!doc || !editDraft.trim()) return;
+    setSavingEdit(true);
+    try {
+      const html = editDraft
+        .split(/\n\s*\n/)
+        .map((p) => `<p>${p.trim().replace(/\n/g, '<br>')}</p>`)
+        .join('\n');
+
+      const res = await fetch(`/api/documents/${doc.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ simplifiedText: html }),
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        setDoc(data.document);
+        await cacheDocumentOffline(data.document);
+        setIsEditing(false);
+        showToast('Изменения сохранены');
+      } else {
+        showToast('Не удалось сохранить изменения');
+      }
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
   return (
     <AppShell
       usedToday={limitStatus.used}
@@ -181,11 +222,41 @@ export default function ResultPage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             {/* Левая колонка: текст (8/12) */}
             <div className="lg:col-span-8 space-y-6">
-              <ComparisonView
-                simplifiedHtml={doc.simplifiedText}
-                originalText={doc.originalText}
-                contentRef={textContainerRef}
-              />
+              {isEditing ? (
+                <div className="rounded-lg border border-border bg-surface p-5 space-y-4">
+                  <label
+                    htmlFor="edit-result-textarea"
+                    className="block font-display font-semibold text-base text-primary"
+                  >
+                    Редактирование пересказа
+                  </label>
+                  <textarea
+                    id="edit-result-textarea"
+                    value={editDraft}
+                    onChange={(e) => setEditDraft(e.target.value)}
+                    rows={12}
+                    className="w-full p-4 rounded-md border border-border-strong bg-surface font-body text-base leading-[1.6] text-primary focus:border-2 focus:border-accent resize-y"
+                  />
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant="primary" onClick={handleSaveEdit} loading={savingEdit}>
+                      Сохранить изменения
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      onClick={() => setIsEditing(false)}
+                      disabled={savingEdit}
+                    >
+                      Отмена
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <ComparisonView
+                  simplifiedHtml={doc.simplifiedText}
+                  originalText={doc.originalText}
+                  contentRef={textContainerRef}
+                />
+              )}
 
               {/* Глоссарий и факты под текстом на мобильных/планшетах (<lg) */}
               <div className="lg:hidden space-y-4">
@@ -233,6 +304,26 @@ export default function ResultPage() {
                   <Copy className="h-4 w-4" aria-hidden="true" />
                   Скопировать результат
                 </Button>
+                <a
+                  href={`/api/documents/${doc.id}/export?format=docx`}
+                  className="inline-flex items-center justify-center gap-2 h-[48px] px-5 rounded-md font-body font-medium text-[16px] bg-surface text-primary border border-border-strong hover:bg-sunken transition-colors"
+                >
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  Скачать DOCX
+                </a>
+                <a
+                  href={`/api/documents/${doc.id}/export?format=txt`}
+                  className="inline-flex items-center justify-center gap-2 h-[48px] px-5 rounded-md font-body font-medium text-[16px] bg-surface text-primary border border-border-strong hover:bg-sunken transition-colors"
+                >
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  Скачать TXT
+                </a>
+                {!isEditing && (
+                  <Button variant="secondary" onClick={handleStartEdit}>
+                    <Pencil className="h-4 w-4" aria-hidden="true" />
+                    Редактировать
+                  </Button>
+                )}
                 <Button variant="secondary" onClick={handleSave}>
                   <Bookmark className="h-4 w-4" aria-hidden="true" />
                   Сохранить в историю

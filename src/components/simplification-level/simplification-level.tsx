@@ -31,6 +31,11 @@ const LEVELS: Array<{
     label: 'Коротко и по делу',
     description: 'Сжатый пересказ тезисами',
   },
+  {
+    id: 'notes',
+    label: 'Для конспекта',
+    description: 'Структура с заголовками, терминами и выводами к экзамену',
+  },
 ];
 
 export function SimplificationLevelSelector({
@@ -49,19 +54,17 @@ export function SimplificationLevelSelector({
       <div
         role="radiogroup"
         aria-labelledby="simplification-level-label"
-        className="grid grid-cols-1 md:grid-cols-3 gap-2 md:gap-0 md:rounded-md md:overflow-hidden md:border md:border-border-strong"
+        className="grid grid-cols-1 md:grid-cols-2 gap-2"
       >
-        {LEVELS.map((item, idx) => {
+        {LEVELS.map((item) => {
           const selected = value === item.id;
           return (
             <label
               key={item.id}
               className={cn(
-                'relative flex items-center justify-between gap-2 min-h-[64px] px-4 py-3 cursor-pointer transition-colors select-none',
-                'rounded-md md:rounded-none border md:border-0',
-                idx > 0 && 'md:border-l md:border-border-strong',
+                'relative flex items-center justify-between gap-2 min-h-[64px] px-4 py-3 cursor-pointer transition-colors select-none rounded-md border',
                 selected
-                  ? 'bg-accent-tint border-2 border-accent md:ring-2 md:ring-inset md:ring-accent'
+                  ? 'bg-accent-tint border-2 border-accent'
                   : 'bg-surface border-border-strong hover:bg-sunken',
                 disabled && 'opacity-60 cursor-not-allowed bg-sunken'
               )}

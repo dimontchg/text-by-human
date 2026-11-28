@@ -1,10 +1,10 @@
 import { z } from 'zod';
 
-export const MAX_TEXT_LENGTH = 10000;
+export const MAX_TEXT_LENGTH = 50000;
 export const MAX_PAGES = 20;
 export const DAILY_LIMIT_MAX = 10;
 
-export const simplificationLevelSchema = z.enum(['beginner', 'student', 'concise']);
+export const simplificationLevelSchema = z.enum(['beginner', 'student', 'concise', 'notes']);
 export const sourceTypeSchema = z.enum(['text', 'pdf', 'docx', 'image', 'url']);
 
 export const registerSchema = z.object({
@@ -41,8 +41,9 @@ export const simplifyRequestSchema = z.object({
     .string()
     .trim()
     .min(10, 'Текст слишком короткий для упрощения')
-    .max(50000, 'Превышен максимальный объём текста'),
+    .max(55000, 'Превышен максимальный объём текста'),
   level: simplificationLevelSchema.default('student'),
+  skipLimit: z.boolean().optional(),
 });
 
 export const extractTermsRequestSchema = z.object({

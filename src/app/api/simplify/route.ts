@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { simplifyText } from '@/lib/ai/simplify';
-import { consumeDailyLimit } from '@/lib/daily-limit';
+import { consumeDailyLimit, getDailyLimitStatus } from '@/lib/daily-limit';
 import { extractStructureFromHtml } from '@/lib/utils';
 import { simplifyRequestSchema } from '@/lib/validation';
 
@@ -22,18 +22,24 @@ export async function POST(req: Request) {
       );
     }
 
-    // Атомарно проверяем и списываем дневной лимит (10 документов/день)
-    const limitResult = await consumeDailyLimit(session.user.id);
-    if (!limitResult.allowed) {
-      return NextResponse.json(
-        {
-          error:
-            'Вы использовали 10 документов сегодня. Упростите ещё раз завтра или оплатите безлимит',
-          code: 'DAILY_LIMIT_EXCEEDED',
-          limitStatus: limitResult.status,
-        },
-        { status: 429 }
-      );
+    let limitStatus;
+    if (parsed.data.skipLimit) {
+      limitStatus = await getDailyLimitStatus(session.user.id);
+    } else {
+      // Атомарно проверяем и списываем дневной лимит (10 документов/день)
+      const limitResult = await consumeDailyLimit(session.user.id);
+      if (!limitResult.allowed) {
+        return NextResponse.json(
+          {
+            error:
+              'Вы использовали 10 документов сегодня. Упростите ещё раз завтра или оплатите безлимит',
+            code: 'DAILY_LIMIT_EXCEEDED',
+            limitStatus: limitResult.status,
+          },
+          { status: 429 }
+        );
+      }
+      limitStatus = limitResult.status;
     }
 
     const simplifiedText = await simplifyText(
@@ -51,7 +57,7 @@ export async function POST(req: Request) {
     return NextResponse.json({
       simplifiedText,
       structure,
-      limitStatus: limitResult.status,
+      limitStatus,
     });
   } catch (error) {
     const message =
