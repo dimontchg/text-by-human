@@ -23,8 +23,15 @@ describe('OpenRouter AI client config & JSON parsing', () => {
 });
 
 describe('AI prompt builders & text chunking', () => {
-  it('includes strict fact-preservation rules for all 4 levels', () => {
-    for (const level of ['beginner', 'student', 'concise', 'notes'] as const) {
+  it('includes strict fact-preservation rules for all 6 levels', () => {
+    for (const level of [
+      'beginner',
+      'student',
+      'concise',
+      'notes',
+      'colloquial',
+      'scientific',
+    ] as const) {
       const prompt = buildSimplifyPrompt(level);
       expect(prompt).toContain(`УРОВЕНЬ: ${level}`);
       expect(prompt).toContain('СТРОГО СОХРАНИТЬ');

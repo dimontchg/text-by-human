@@ -34,6 +34,8 @@ const LEVEL_LABELS: Record<SimplificationLevel, string> = {
   student: 'Студент',
   concise: 'Коротко и по делу',
   notes: 'Для конспекта',
+  colloquial: 'Разговорный',
+  scientific: 'Научный',
 };
 
 const SOURCE_LABELS: Record<SourceType, string> = {

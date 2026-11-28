@@ -4,7 +4,14 @@ export const MAX_TEXT_LENGTH = 50000;
 export const MAX_PAGES = 20;
 export const DAILY_LIMIT_MAX = 10;
 
-export const simplificationLevelSchema = z.enum(['beginner', 'student', 'concise', 'notes']);
+export const simplificationLevelSchema = z.enum([
+  'beginner',
+  'student',
+  'concise',
+  'notes',
+  'colloquial',
+  'scientific',
+]);
 export const sourceTypeSchema = z.enum(['text', 'pdf', 'docx', 'image', 'url']);
 
 export const registerSchema = z.object({

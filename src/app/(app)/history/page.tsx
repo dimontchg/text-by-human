@@ -172,6 +172,8 @@ export default function HistoryPage() {
             <option value="student">Студент</option>
             <option value="concise">Коротко и по делу</option>
             <option value="notes">Для конспекта</option>
+            <option value="colloquial">Разговорный</option>
+            <option value="scientific">Научный</option>
           </select>
         </div>
 
