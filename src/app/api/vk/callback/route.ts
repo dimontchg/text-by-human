@@ -2,15 +2,18 @@ import { NextResponse } from 'next/server';
 import { getVkConfig, sendVkMessage } from '@/lib/vk/api';
 import { handleVkIncomingText } from '@/lib/vk/bot';
 
+interface VkMessageShape {
+  peer_id?: number;
+  from_id?: number;
+  text?: string;
+}
+
 interface VkCallbackPayload {
   type?: string;
   group_id?: number;
   secret?: string;
-  object?: {
-    message?: {
-      peer_id?: number;
-      text?: string;
-    };
+  object?: VkMessageShape & {
+    message?: VkMessageShape;
   };
 }
 
@@ -20,6 +23,7 @@ export async function POST(req: Request) {
     const expectedSecret = (process.env.VK_CALLBACK_SECRET || '').trim();
 
     if (expectedSecret && body.secret !== expectedSecret) {
+      console.warn('VK Callback: secret mismatch');
       return new NextResponse('forbidden', { status: 403 });
     }
 
@@ -35,11 +39,19 @@ export async function POST(req: Request) {
     }
 
     if (body.type === 'message_new') {
-      const message = body.object?.message;
+      // Поддержка как новых версий VK API (>= 5.103: object.message), так и старых (< 5.103: object)
+      const message = body.object?.message ?? body.object;
+      const peerId = message?.peer_id ?? message?.from_id;
+      const text = message?.text ?? '';
       const { token } = getVkConfig();
-      if (message?.peer_id && token) {
-        const reply = await handleVkIncomingText(message.text || '', message.peer_id);
-        await sendVkMessage(message.peer_id, reply, token).catch(() => undefined);
+
+      if (!token) {
+        console.error('VK Callback: VK_BOT_TOKEN is missing');
+      } else if (peerId) {
+        const reply = await handleVkIncomingText(text, peerId);
+        await sendVkMessage(peerId, reply, token).catch((err) => {
+          console.error('VK Callback sendVkMessage error:', err instanceof Error ? err.message : err);
+        });
       }
     }
 
@@ -47,7 +59,8 @@ export async function POST(req: Request) {
       status: 200,
       headers: { 'Content-Type': 'text/plain; charset=utf-8' },
     });
-  } catch {
+  } catch (err) {
+    console.error('VK Callback handler error:', err instanceof Error ? err.message : err);
     return new NextResponse('ok', { status: 200 });
   }
 }
